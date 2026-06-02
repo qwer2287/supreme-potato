@@ -1,0 +1,1533 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>日々の記録 — 每日打卡</title>
+<style>
+/* ========== CSS Variables ========== */
+:root {
+  --tiffany: #81D8D0;
+  --tiffany-dark: #5BBFB6;
+  --tiffany-light: #B5EAE6;
+  --tiffany-pale: #E8F8F6;
+  --bg: #F8F7F4;
+  --card: #FFFFFF;
+  --text: #2C2C2C;
+  --text-secondary: #7A7A7A;
+  --text-tertiary: #B0B0B0;
+  --border: #E8E8E8;
+  --danger: #D4726A;
+  --warning: #E8B95B;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.04);
+  --shadow-md: 0 2px 8px rgba(0,0,0,0.06);
+  --shadow-lg: 0 4px 16px rgba(0,0,0,0.08);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+  --font-serif: Georgia, 'Noto Serif SC', 'Source Han Serif SC', 'STSong', serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Hiragino Sans GB', sans-serif;
+  --nav-height: 72px;
+  --header-height: 56px;
+  --max-width: 480px;
+  --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ========== Reset & Base ========== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 16px; -webkit-font-smoothing: antialiased; }
+
+body {
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#app {
+  width: 100%;
+  max-width: var(--max-width);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  background: var(--bg);
+}
+
+/* ========== Utilities ========== */
+.hidden { display: none !important; }
+
+/* ========== Header ========== */
+header {
+  padding: 16px 20px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 10;
+}
+
+header .logo {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  color: var(--tiffany-dark);
+  letter-spacing: 0.05em;
+}
+
+header .date-display {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+/* ========== Main Content ========== */
+main {
+  flex: 1;
+  padding: 0 16px 100px;
+  overflow-y: auto;
+}
+
+.page { display: none; animation: fadeSlide 0.35s ease; }
+.page.active { display: block; }
+
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ========== Bottom Nav ========== */
+nav.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: var(--max-width);
+  height: var(--nav-height);
+  background: var(--card);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 0 8px;
+  padding-bottom: env(safe-area-inset-bottom, 0);
+  z-index: 100;
+}
+
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
+  transition: var(--transition);
+  border: none;
+  background: transparent;
+  font-family: var(--font-sans);
+  color: var(--text-tertiary);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nav-item .nav-icon { font-size: 1.35rem; transition: var(--transition); }
+.nav-item .nav-label { font-size: 0.65rem; letter-spacing: 0.03em; }
+
+.nav-item.active { color: var(--tiffany-dark); }
+.nav-item.active .nav-icon { transform: translateY(-2px); }
+
+/* ========== Cards ========== */
+.card {
+  background: var(--card);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 14px;
+  border: 1px solid var(--border);
+  transition: var(--transition);
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.card-title {
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  color: var(--text);
+  letter-spacing: 0.02em;
+}
+
+.card-badge {
+  font-size: 0.7rem;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  background: var(--tiffany-pale);
+  color: var(--tiffany-dark);
+}
+
+/* ========== Buttons ========== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 20px;
+  border-radius: var(--radius-sm);
+  border: none;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: var(--transition);
+  white-space: nowrap;
+}
+
+.btn-primary { background: var(--tiffany); color: #fff; }
+.btn-primary:hover { background: var(--tiffany-dark); }
+
+.btn-outline {
+  background: transparent;
+  color: var(--tiffany-dark);
+  border: 1.5px solid var(--tiffany);
+}
+.btn-outline:hover { background: var(--tiffany-pale); }
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+}
+.btn-ghost:hover { background: #f5f5f5; }
+
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-sm { padding: 6px 14px; font-size: 0.8rem; }
+.btn-full { width: 100%; }
+
+/* ========== Forms ========== */
+input[type="text"],
+input[type="time"],
+textarea {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  color: var(--text);
+  background: var(--card);
+  transition: var(--transition);
+  outline: none;
+}
+
+input:focus, textarea:focus { border-color: var(--tiffany); box-shadow: 0 0 0 3px rgba(129,216,208,0.15); }
+
+textarea { resize: none; }
+
+.char-count {
+  text-align: right;
+  font-size: 0.75rem;
+  color: var(--text-tertiary);
+  margin-top: 4px;
+}
+.char-count.warn { color: var(--danger); }
+
+/* ========== Modal / Overlay ========== */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  padding: 20px;
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.modal {
+  background: var(--card);
+  border-radius: var(--radius-lg);
+  padding: 28px 24px;
+  width: 100%;
+  max-width: 400px;
+  max-height: 85vh;
+  overflow-y: auto;
+  box-shadow: var(--shadow-lg);
+  animation: scaleIn 0.3s ease;
+}
+
+@keyframes scaleIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+.modal h2 {
+  font-family: var(--font-serif);
+  font-size: 1.3rem;
+  margin-bottom: 6px;
+  color: var(--tiffany-dark);
+}
+.modal .modal-sub { font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 20px; }
+
+/* ========== Toast ========== */
+.toast-container {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: calc(100% - 40px);
+  max-width: 400px;
+}
+
+.toast {
+  padding: 12px 18px;
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  color: #fff;
+  animation: slideDown 0.3s ease, fadeOut 0.3s ease 2.5s forwards;
+  text-align: center;
+}
+
+.toast.info { background: var(--tiffany-dark); }
+.toast.success { background: #7ECB94; }
+.toast.warning { background: var(--warning); color: var(--text); }
+
+@keyframes slideDown { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes fadeOut { to { opacity: 0; transform: translateY(-10px); } }
+
+/* ========== Home Page ========== */
+.greeting {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  margin-bottom: 4px;
+}
+
+.date-jp {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-bottom: 16px;
+}
+
+.streak-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  background: linear-gradient(135deg, var(--tiffany-pale), #fff);
+  border-radius: var(--radius-md);
+  margin-bottom: 16px;
+  border: 1px solid var(--tiffany-light);
+}
+
+.streak-num {
+  font-family: var(--font-serif);
+  font-size: 2.5rem;
+  color: var(--tiffany-dark);
+  line-height: 1;
+}
+
+.streak-label { font-size: 0.8rem; color: var(--text-secondary); }
+
+.status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+  margin-right: 6px;
+}
+.status-dot.done { background: var(--tiffany); }
+.status-dot.pending { background: var(--warning); }
+
+.event-preview-item {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+}
+.event-preview-item:last-child { border-bottom: none; }
+.event-time { color: var(--tiffany-dark); font-size: 0.8rem; min-width: 48px; }
+
+.empty-state {
+  text-align: center;
+  padding: 32px 20px;
+  color: var(--text-tertiary);
+}
+.empty-state .empty-icon { font-size: 2.5rem; margin-bottom: 8px; }
+
+.quote-card {
+  text-align: center;
+  padding: 20px;
+  font-family: var(--font-serif);
+  color: var(--text-secondary);
+  font-style: italic;
+  font-size: 0.9rem;
+  line-height: 1.8;
+}
+
+/* ========== Profile Page ========== */
+.must-do-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+}
+.must-do-item .item-icon { font-size: 1.2rem; }
+.must-do-item .item-title { flex: 1; font-size: 0.9rem; }
+.must-do-item .item-remove {
+  cursor: pointer;
+  color: var(--text-tertiary);
+  font-size: 1.1rem;
+  transition: var(--transition);
+  background: none;
+  border: none;
+  padding: 4px;
+}
+.must-do-item .item-remove:hover { color: var(--danger); }
+
+.recommend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 14px;
+  border-radius: var(--radius-full);
+  background: var(--card);
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: var(--transition);
+  margin: 0 6px 8px 0;
+}
+.recommend-chip:hover { border-color: var(--tiffany); background: var(--tiffany-pale); }
+.recommend-chip.added { background: var(--tiffany-pale); border-color: var(--tiffany); color: var(--tiffany-dark); }
+
+.toggle-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+}
+.toggle {
+  width: 48px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  background: var(--border);
+  cursor: pointer;
+  position: relative;
+  transition: var(--transition);
+}
+.toggle.on { background: var(--tiffany); }
+.toggle::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  transition: var(--transition);
+}
+.toggle.on::after { left: 23px; }
+
+/* ========== Todos Page ========== */
+.todo-input-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.todo-input-row input { flex: 1; }
+
+.todo-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--card);
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+  border: 1px solid var(--border);
+  transition: var(--transition);
+}
+.todo-item.done { opacity: 0.5; }
+.todo-item.done .todo-title { text-decoration: line-through; }
+
+.todo-check {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  cursor: pointer;
+  transition: var(--transition);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  color: #fff;
+}
+.todo-check.done { background: var(--tiffany); border-color: var(--tiffany); }
+
+.todo-title { flex: 1; font-size: 0.9rem; }
+
+.todo-priority {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.todo-priority.p1 { background: var(--danger); }
+.todo-priority.p2 { background: var(--warning); }
+.todo-priority.p3 { background: var(--tiffany); }
+
+.todo-delete {
+  cursor: pointer;
+  color: var(--text-tertiary);
+  font-size: 1rem;
+  background: none;
+  border: none;
+  padding: 4px;
+  transition: var(--transition);
+}
+.todo-delete:hover { color: var(--danger); }
+
+/* ========== Habits Page ========== */
+.habit-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.habit-card {
+  background: var(--card);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  text-align: center;
+  border: 1.5px solid var(--border);
+  cursor: pointer;
+  transition: var(--transition);
+  position: relative;
+}
+.habit-card:hover { border-color: var(--tiffany-light); box-shadow: var(--shadow-md); }
+.habit-card.completed-today { border-color: var(--tiffany); background: var(--tiffany-pale); }
+
+.habit-icon { font-size: 2rem; margin-bottom: 6px; }
+.habit-name { font-size: 0.85rem; margin-bottom: 6px; }
+.habit-streak { font-size: 0.75rem; color: var(--tiffany-dark); font-weight: 600; }
+
+.week-dots {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 8px;
+}
+.week-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--border);
+}
+.week-dot.filled { background: var(--tiffany); }
+
+.add-habit-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.section-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-tertiary);
+  margin: 20px 0 10px;
+}
+
+/* ========== Check-in Page ========== */
+.event-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.event-row input[type="text"] { flex: 1; }
+.event-row input[type="time"] { width: 100px; }
+
+.add-event-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--tiffany-dark);
+  cursor: pointer;
+  font-size: 0.85rem;
+  margin-bottom: 16px;
+  background: none;
+  border: none;
+  padding: 4px 0;
+  font-family: var(--font-sans);
+}
+
+.checkin-mustdo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: var(--transition);
+  background: var(--card);
+}
+.checkin-mustdo.checked { border-color: var(--tiffany); background: var(--tiffany-pale); }
+
+.checkin-summary {
+  text-align: center;
+  padding: 24px;
+}
+.checkin-summary .check-icon {
+  font-size: 3rem;
+  margin-bottom: 12px;
+}
+
+/* ========== Responsive ========== */
+@media (min-width: 481px) {
+  body { padding: 0; }
+  nav.bottom-nav { border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+}
+
+@media (max-width: 360px) {
+  .habit-grid { grid-template-columns: 1fr; }
+  .nav-item { padding: 4px 8px; }
+  .nav-item .nav-label { font-size: 0.6rem; }
+}
+
+/* ========== Check-in Reminder Banner ========== */
+.reminder-banner {
+  background: var(--tiffany-pale);
+  border: 1.5px solid var(--tiffany);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(129,216,208,0.4); }
+  50% { box-shadow: 0 0 0 8px rgba(129,216,208,0); }
+}
+.reminder-banner .reminder-icon { font-size: 1.5rem; }
+.reminder-banner .reminder-text { flex: 1; font-size: 0.85rem; }
+.reminder-banner .btn { flex-shrink: 0; }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header>
+    <span class="logo">日々の記録</span>
+    <span class="date-display" id="headerDate"></span>
+  </header>
+
+  <main>
+    <!-- ========== 首页 ========== -->
+    <section class="page active" id="page-home">
+      <div class="greeting" id="greeting"></div>
+      <div class="date-jp" id="dateJp"></div>
+
+      <div class="reminder-banner hidden" id="reminderBanner">
+        <span class="reminder-icon">🔔</span>
+        <span class="reminder-text">今天的打卡还没完成哦，来记录一下吧～</span>
+        <button class="btn btn-primary btn-sm" onclick="switchPage('checkin')">去打卡</button>
+      </div>
+
+      <div class="streak-card">
+        <div>
+          <div class="streak-num" id="streakNum">0</div>
+          <div class="streak-label">连续打卡天数</div>
+        </div>
+        <div style="flex:1;text-align:right;">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText" style="font-size:0.85rem;"></span>
+        </div>
+      </div>
+
+      <div class="card" id="eventsPreviewCard">
+        <div class="card-header">
+          <span class="card-title">今日の出来事</span>
+          <span class="card-badge" id="eventCount">0/3</span>
+        </div>
+        <div id="eventsPreview"></div>
+      </div>
+
+      <div class="card" id="habitsProgressCard">
+        <div class="card-header">
+          <span class="card-title">習慣の達成</span>
+          <span class="card-badge" id="habitProgress">0/0</span>
+        </div>
+        <div id="habitsProgress"></div>
+      </div>
+
+      <div class="quote-card" id="quoteCard"></div>
+    </section>
+
+    <!-- ========== 个人 ========== -->
+    <section class="page" id="page-profile">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px;">👤 プロフィール</div>
+        <label style="font-size:0.8rem;color:var(--text-secondary);">你的名字</label>
+        <input type="text" id="profileName" placeholder="输入你的名字" style="margin-top:4px;">
+        <button class="btn btn-primary btn-full" style="margin-top:12px;" onclick="saveProfile()">保存</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📋 每日必做</span>
+          <span style="font-size:0.75rem;color:var(--text-tertiary);">至少2项</span>
+        </div>
+        <div id="mustDoList"></div>
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <input type="text" id="newMustDo" placeholder="添加新的必做事项" style="flex:1;">
+          <button class="btn btn-outline btn-sm" onclick="addMustDo()">+ 添加</button>
+        </div>
+
+        <div class="section-label">推荐添加</div>
+        <div id="recommendChips"></div>
+      </div>
+
+      <div class="card">
+        <div class="toggle-wrap">
+          <span>🔔 每日16:00提醒</span>
+          <div class="toggle on" id="reminderToggle" onclick="toggleReminder()"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <button class="btn btn-ghost btn-full" onclick="exportData()">📤 导出数据</button>
+        <button class="btn btn-ghost btn-full" onclick="resetData()" style="color:var(--danger);margin-top:4px;">🗑 重置所有数据</button>
+      </div>
+    </section>
+
+    <!-- ========== 今日待 ========== -->
+    <section class="page" id="page-todos">
+      <div class="todo-input-row">
+        <input type="text" id="todoInput" placeholder="添加今日待办..." onkeydown="if(event.key==='Enter')addTodo()">
+        <button class="btn btn-primary btn-sm" onclick="addTodo()">添加</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:14px;">
+        <select id="todoPriority" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:0.8rem;font-family:var(--font-sans);background:var(--card);">
+          <option value="2">中优先级</option>
+          <option value="1">高优先级</option>
+          <option value="3">低优先级</option>
+        </select>
+      </div>
+      <div style="font-size:0.8rem;color:var(--text-secondary);margin-bottom:8px;">
+        待完成 <strong id="todoPendingCount">0</strong> 项
+      </div>
+      <div id="todoList"></div>
+      <div class="section-label">已完成</div>
+      <div id="todoDoneList"></div>
+    </section>
+
+    <!-- ========== 习惯养成 ========== -->
+    <section class="page" id="page-habits">
+      <div class="section-label">我的习惯</div>
+      <div class="habit-grid" id="myHabitsGrid"></div>
+      <div id="recommendHabitsSection"></div>
+      <div class="add-habit-row">
+        <input type="text" id="habitInput" placeholder="添加新习惯...">
+        <button class="btn btn-outline btn-sm" onclick="addHabit()">+ 添加</button>
+      </div>
+    </section>
+
+    <!-- ========== 今日打卡 ========== -->
+    <section class="page" id="page-checkin">
+      <div id="checkinForm">
+        <div class="card">
+          <div class="card-title" style="margin-bottom:14px;">📝 今日の重要事件 <span style="font-size:0.75rem;color:var(--text-tertiary);">（至少3件）</span></div>
+          <div id="eventFields">
+            <div class="event-row">
+              <input type="text" class="event-title" placeholder="事件描述">
+              <input type="time" class="event-time-input" value="09:00">
+            </div>
+          </div>
+          <button class="add-event-btn" onclick="addEventField()">
+            <span>＋</span> 添加事件
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="card-title" style="margin-bottom:14px;">✅ 每日必做</div>
+          <div id="checkinMustDos"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title" style="margin-bottom:10px;">💭 今日の心得</div>
+          <textarea id="reflectionInput" rows="3" maxlength="30" placeholder="记录今天的心情或感悟（30字以内）..." oninput="updateCharCount()"></textarea>
+          <div class="char-count" id="charCount">0/30</div>
+        </div>
+
+        <button class="btn btn-primary btn-full" style="margin-top:8px;padding:14px;" onclick="submitCheckin()">
+          ✨ 完成打卡
+        </button>
+      </div>
+
+      <div id="checkinSummary" class="hidden"></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-page="home">
+      <span class="nav-icon">🏠</span><span class="nav-label">首页</span>
+    </button>
+    <button class="nav-item" data-page="profile">
+      <span class="nav-icon">👤</span><span class="nav-label">个人</span>
+    </button>
+    <button class="nav-item" data-page="todos">
+      <span class="nav-icon">📋</span><span class="nav-label">今日待</span>
+    </button>
+    <button class="nav-item" data-page="habits">
+      <span class="nav-icon">🌱</span><span class="nav-label">习惯养成</span>
+    </button>
+    <button class="nav-item" data-page="checkin">
+      <span class="nav-icon">✅</span><span class="nav-label">今日打卡</span>
+    </button>
+  </nav>
+</div>
+
+<!-- Setup Overlay -->
+<div class="overlay hidden" id="setupOverlay">
+  <div class="modal">
+    <h2>🌿 欢迎来到 日々の記録</h2>
+    <p class="modal-sub">在开始记录之前，请先完成一些基础设置</p>
+
+    <label style="font-size:0.85rem;display:block;margin-bottom:4px;">你的名字</label>
+    <input type="text" id="setupName" placeholder="输入你的名字" style="margin-bottom:16px;">
+
+    <label style="font-size:0.85rem;display:block;margin-bottom:8px;">
+      设定每日必做事项 <span style="color:var(--danger);">（至少2项）</span>
+    </label>
+    <div id="setupMustDos"></div>
+    <button class="btn btn-outline btn-sm" style="margin-bottom:8px;" onclick="addSetupMustDo()">+ 添加一项</button>
+
+    <div style="margin:12px 0;padding:10px;background:var(--tiffany-pale);border-radius:var(--radius-sm);font-size:0.8rem;color:var(--tiffany-dark);">
+      💡 推荐：慢走30分钟 · 喝两杯水 · 看两页书 · 吃一个鸡蛋
+    </div>
+
+    <button class="btn btn-primary btn-full" style="margin-top:8px;" onclick="completeSetup()">
+      开始记录 ✨
+    </button>
+    <p id="setupError" style="color:var(--danger);font-size:0.8rem;text-align:center;margin-top:8px;min-height:20px;"></p>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ==================== 数据层 ====================
+const Storage = {
+  get(key, fallback) { try { const v = localStorage.getItem('dc_' + key); return v ? JSON.parse(v) : fallback; } catch { return fallback; } },
+  set(key, val) { localStorage.setItem('dc_' + key, JSON.stringify(val)); },
+  remove(key) { localStorage.removeItem('dc_' + key); }
+};
+
+// ==================== 全局状态 ====================
+const RECOMMENDED_HABITS = [
+  { id: 'r1', title: '慢走30分钟', icon: '🚶', category: 'recommended' },
+  { id: 'r2', title: '喝两杯水', icon: '💧', category: 'recommended' },
+  { id: 'r3', title: '看两页书', icon: '📖', category: 'recommended' },
+  { id: 'r4', title: '吃一个鸡蛋', icon: '🥚', category: 'recommended' }
+];
+
+const QUOTES = [
+  '「日々是好日」— 每一天都是好日子',
+  '「一期一会」— 珍惜每一次相遇',
+  '「継続は力なり」— 坚持就是力量',
+  '「千里の道も一歩から」— 千里之行始于足下',
+  '「初心忘るべからず」— 不忘初心',
+  '「水滴石を穿つ」— 水滴石穿',
+  '「明日は明日の風が吹く」— 明天自有明天的风',
+];
+
+function today() { return new Date().toISOString().slice(0, 10); }
+function formatDate(d) { const dd = new Date(d); return `${dd.getFullYear()}年${dd.getMonth()+1}月${dd.getDate()}日（${['日','一','二','三','四','五','六'][dd.getDay()]}）`; }
+function formatDateJP(d) {
+  const dd = new Date(d);
+  const y = dd.getFullYear(); const m = dd.getMonth() + 1; const day = dd.getDate();
+  const w = ['日','月','火','水','木','金','土'][dd.getDay()];
+  return `${y}年${m}月${day}日 ${w}曜日`;
+}
+
+// ==================== 初始化 ====================
+function init() {
+  if (!Storage.get('userSettings', null)) {
+    showSetup();
+    return;
+  }
+  const settings = Storage.get('userSettings');
+  if (!settings.setupComplete) { showSetup(); return; }
+
+  // Migrate: add history field to existing must-dos, remove legacy habits key
+  const mustDos = settings.dailyMustDos || [];
+  let migrated = false;
+  mustDos.forEach(m => { if (!m.history) { m.history = []; migrated = true; } });
+  if (migrated) { settings.dailyMustDos = mustDos; Storage.set('userSettings', settings); }
+  // Merge legacy habits into dailyMustDos if they exist
+  const legacyHabits = Storage.get('habits', null);
+  if (legacyHabits && legacyHabits.length > 0) {
+    const existingTitles = mustDos.map(m => m.title);
+    legacyHabits.forEach(h => {
+      if (!existingTitles.includes(h.title)) {
+        settings.dailyMustDos.push({ id: 'm' + Date.now() + Math.random(), title: h.title, icon: h.icon || '✨', history: h.history || [] });
+      }
+    });
+    Storage.set('userSettings', settings);
+    Storage.remove('habits');
+  }
+
+  renderAll();
+  startReminderCheck();
+  requestNotificationPermission();
+  updateHeaderDate();
+}
+
+function updateHeaderDate() {
+  document.getElementById('headerDate').textContent = formatDate(today());
+}
+
+// ==================== 设置向导 ====================
+function showSetup() {
+  document.getElementById('setupOverlay').classList.remove('hidden');
+  document.getElementById('setupError').textContent = '';
+  document.getElementById('setupName').value = Storage.get('userSettings', {})?.name || '';
+
+  const container = document.getElementById('setupMustDos');
+  container.innerHTML = '';
+  // Pre-fill with 2 empty items
+  addSetupMustDo(); addSetupMustDo();
+}
+
+function addSetupMustDo() {
+  const container = document.getElementById('setupMustDos');
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:8px;margin-bottom:6px;';
+  row.innerHTML = `
+    <input type="text" class="setup-mustdo-input" placeholder="例如：跑步30分钟" style="flex:1;">
+    <button class="btn btn-ghost btn-sm" onclick="this.parentElement.remove()" style="color:var(--danger);flex-shrink:0;">✕</button>
+  `;
+  container.appendChild(row);
+}
+
+function completeSetup() {
+  const name = document.getElementById('setupName').value.trim();
+  const inputs = document.querySelectorAll('.setup-mustdo-input');
+  const mustDos = [];
+  inputs.forEach(inp => { const v = inp.value.trim(); if (v) mustDos.push({ id: 'm' + Date.now() + Math.random(), title: v, icon: '⭐', history: [] }); });
+
+  const errEl = document.getElementById('setupError');
+  if (!name) { errEl.textContent = '请输入你的名字'; return; }
+  if (mustDos.length < 2) { errEl.textContent = '请至少设置2个每日必做事项'; return; }
+
+  Storage.set('userSettings', { name, dailyMustDos: mustDos, setupComplete: true, reminderEnabled: true });
+  Storage.set('todos', []);
+
+  document.getElementById('setupOverlay').classList.add('hidden');
+  showToast('设置完成！开始你的记录之旅吧 ✨', 'success');
+  renderAll();
+  startReminderCheck();
+  requestNotificationPermission();
+  updateHeaderDate();
+}
+
+// ==================== 页面路由 ====================
+function switchPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.querySelector(`[data-page="${page}"]`).classList.add('active');
+
+  renderPage(page);
+}
+
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => switchPage(item.dataset.page));
+});
+
+function renderPage(page) {
+  switch(page) {
+    case 'home': renderHome(); break;
+    case 'profile': renderProfile(); break;
+    case 'todos': renderTodos(); break;
+    case 'habits': renderHabits(); break;
+    case 'checkin': renderCheckin(); break;
+  }
+}
+
+function renderAll() {
+  renderHome();
+  updateHeaderDate();
+}
+
+// ==================== 首页 ====================
+function renderHome() {
+  const settings = Storage.get('userSettings');
+  const name = settings?.name || '朋友';
+  const records = Storage.get('dailyRecords', {});
+  const todayRecord = records[today()];
+  const mustDos = settings?.dailyMustDos || [];
+
+  // Greeting
+  const hour = new Date().getHours();
+  let greet = hour < 11 ? 'おはよう' : hour < 17 ? 'こんにちは' : 'こんばんは';
+  document.getElementById('greeting').textContent = `${greet}、${name}`;
+  document.getElementById('dateJp').textContent = formatDateJP(today());
+
+  // Streak
+  const streak = calcStreak(records);
+  document.getElementById('streakNum').textContent = streak;
+
+  // Status
+  const dot = document.getElementById('statusDot');
+  const statusText = document.getElementById('statusText');
+  if (todayRecord) {
+    dot.className = 'status-dot done';
+    statusText.textContent = '今日已打卡 ✓';
+  } else {
+    dot.className = 'status-dot pending';
+    statusText.textContent = '今日未打卡';
+  }
+
+  // Reminder banner (after 16:00 and not checked in)
+  const reminderBanner = document.getElementById('reminderBanner');
+  if (!todayRecord && hour >= 16) {
+    reminderBanner.classList.remove('hidden');
+  } else {
+    reminderBanner.classList.add('hidden');
+  }
+
+  // Events preview
+  const eventsPreview = document.getElementById('eventsPreview');
+  const eventCount = document.getElementById('eventCount');
+  if (todayRecord && todayRecord.events && todayRecord.events.length > 0) {
+    eventCount.textContent = `${todayRecord.events.length}/3`;
+    eventsPreview.innerHTML = todayRecord.events.map(e => `
+      <div class="event-preview-item">
+        <span class="event-time">${e.time}</span>
+        <span>${e.title}</span>
+      </div>
+    `).join('');
+  } else {
+    eventCount.textContent = '0/3';
+    eventsPreview.innerHTML = `<div class="empty-state"><div class="empty-icon">📝</div><div>今天还没有记录重要事件</div></div>`;
+  }
+
+  // Habits progress (from dailyMustDos)
+  const habitProgress = document.getElementById('habitProgress');
+  const habitsProgressDiv = document.getElementById('habitsProgress');
+  const completedMustDos = mustDos.filter(m => m.history && m.history.includes(today())).length;
+  habitProgress.textContent = `${completedMustDos}/${mustDos.length}`;
+  if (mustDos.length === 0) {
+    habitsProgressDiv.innerHTML = '<div class="empty-state"><div style="font-size:1.5rem;">🌱</div><div>去「习惯养成」添加你的第一个习惯吧</div></div>';
+  } else {
+    habitsProgressDiv.innerHTML = mustDos.map(m => {
+      const done = m.history && m.history.includes(today());
+      return `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;font-size:0.85rem;">
+        <span>${m.icon}</span><span style="flex:1;">${m.title}</span>
+        <span style="color:${done?'var(--tiffany-dark)':'var(--text-tertiary)'};">${done ? '✓' : '○'}</span>
+      </div>`;
+    }).join('');
+  }
+
+  // Quote
+  document.getElementById('quoteCard').textContent = QUOTES[Math.floor(Math.random() * QUOTES.length)];
+}
+
+function calcStreak(records) {
+  let streak = 0;
+  const d = new Date();
+  // Check today first
+  const t = today();
+  if (!records[t]) {
+    // Today not done, check yesterday
+    d.setDate(d.getDate() - 1);
+  }
+  while (true) {
+    const ds = d.toISOString().slice(0, 10);
+    if (records[ds]) { streak++; d.setDate(d.getDate() - 1); }
+    else break;
+  }
+  return streak;
+}
+
+// ==================== 个人页面 ====================
+function renderProfile() {
+  const settings = Storage.get('userSettings');
+  document.getElementById('profileName').value = settings?.name || '';
+
+  const mustDoList = document.getElementById('mustDoList');
+  const mustDos = settings?.dailyMustDos || [];
+  mustDoList.innerHTML = mustDos.map((m, i) => `
+    <div class="must-do-item">
+      <span class="item-icon">${m.icon}</span>
+      <span class="item-title">${m.title}</span>
+      <button class="item-remove" onclick="removeMustDo(${i})">✕</button>
+    </div>
+  `).join('') || '<div style="color:var(--text-tertiary);font-size:0.85rem;text-align:center;padding:8px;">暂无必做事项</div>';
+
+  // Recommend chips
+  const chipsDiv = document.getElementById('recommendChips');
+  const existingTitles = mustDos.map(m => m.title);
+  chipsDiv.innerHTML = RECOMMENDED_HABITS.filter(r => !existingTitles.includes(r.title)).map(r => `
+    <span class="recommend-chip" onclick="addRecommendedMustDo('${r.id}')">${r.icon} ${r.title} ＋</span>
+  `).join('');
+
+  // Reminder toggle
+  const toggle = document.getElementById('reminderToggle');
+  toggle.className = 'toggle' + (settings?.reminderEnabled !== false ? ' on' : '');
+}
+
+function saveProfile() {
+  const settings = Storage.get('userSettings');
+  settings.name = document.getElementById('profileName').value.trim() || settings.name;
+  Storage.set('userSettings', settings);
+  showToast('个人资料已保存', 'success');
+  renderHome();
+}
+
+function addMustDo() {
+  const input = document.getElementById('newMustDo');
+  const title = input.value.trim();
+  if (!title) return;
+  const settings = Storage.get('userSettings');
+  settings.dailyMustDos.push({ id: 'm' + Date.now(), title, icon: '⭐', history: [] });
+  Storage.set('userSettings', settings);
+  input.value = '';
+  renderProfile();
+  showToast('已添加必做事项', 'success');
+}
+
+function removeMustDo(index) {
+  const settings = Storage.get('userSettings');
+  if (settings.dailyMustDos.length <= 2) {
+    showToast('至少保留2个每日必做事项', 'warning');
+    return;
+  }
+  settings.dailyMustDos.splice(index, 1);
+  Storage.set('userSettings', settings);
+  renderProfile();
+}
+
+function addRecommendedMustDo(rid) {
+  const rec = RECOMMENDED_HABITS.find(r => r.id === rid);
+  if (!rec) return;
+  const settings = Storage.get('userSettings');
+  if (settings.dailyMustDos.some(m => m.title === rec.title)) return;
+  settings.dailyMustDos.push({ id: 'm' + Date.now(), title: rec.title, icon: rec.icon, history: [] });
+  Storage.set('userSettings', settings);
+  renderProfile();
+  showToast(`已添加：${rec.title}`, 'success');
+}
+
+function toggleReminder() {
+  const settings = Storage.get('userSettings');
+  settings.reminderEnabled = !(settings.reminderEnabled !== false);
+  Storage.set('userSettings', settings);
+  renderProfile();
+}
+
+function exportData() {
+  const data = {
+    userSettings: Storage.get('userSettings'),
+    dailyRecords: Storage.get('dailyRecords', {}),
+    todos: Storage.get('todos', [])
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `daily-checkin-backup-${today()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('数据已导出', 'success');
+}
+
+function resetData() {
+  if (confirm('确定要删除所有数据吗？此操作不可撤销。')) {
+    ['userSettings','dailyRecords','todos'].forEach(k => Storage.remove(k));
+    location.reload();
+  }
+}
+
+// ==================== 今日待 ====================
+function renderTodos() {
+  const todos = Storage.get('todos', []).filter(t => t.date === today());
+  const pending = todos.filter(t => !t.completed);
+  const done = todos.filter(t => t.completed);
+
+  document.getElementById('todoPendingCount').textContent = pending.length;
+
+  const pendingList = document.getElementById('todoList');
+  pendingList.innerHTML = pending.map(t => `
+    <div class="todo-item">
+      <div class="todo-check" onclick="toggleTodo('${t.id}')"></div>
+      <span class="todo-title">${t.title}</span>
+      <span class="todo-priority p${t.priority}"></span>
+      <button class="todo-delete" onclick="deleteTodo('${t.id}')">✕</button>
+    </div>
+  `).join('') || '<div style="color:var(--text-tertiary);font-size:0.85rem;text-align:center;padding:12px;">暂无待办事项 🎉</div>';
+
+  const doneList = document.getElementById('todoDoneList');
+  doneList.innerHTML = done.map(t => `
+    <div class="todo-item done">
+      <div class="todo-check done" onclick="toggleTodo('${t.id}')">✓</div>
+      <span class="todo-title">${t.title}</span>
+      <span class="todo-priority p${t.priority}"></span>
+      <button class="todo-delete" onclick="deleteTodo('${t.id}')">✕</button>
+    </div>
+  `).join('') || '<div style="color:var(--text-tertiary);font-size:0.8rem;text-align:center;padding:8px;">—</div>';
+}
+
+function addTodo() {
+  const input = document.getElementById('todoInput');
+  const title = input.value.trim();
+  if (!title) return;
+  const priority = parseInt(document.getElementById('todoPriority').value);
+  const todos = Storage.get('todos', []);
+  todos.push({ id: 't' + Date.now(), title, completed: false, date: today(), priority });
+  Storage.set('todos', todos);
+  input.value = '';
+  renderTodos();
+}
+
+function toggleTodo(id) {
+  const todos = Storage.get('todos', []);
+  const todo = todos.find(t => t.id === id);
+  if (todo) { todo.completed = !todo.completed; Storage.set('todos', todos); }
+  renderTodos();
+}
+
+function deleteTodo(id) {
+  let todos = Storage.get('todos', []);
+  todos = todos.filter(t => t.id !== id);
+  Storage.set('todos', todos);
+  renderTodos();
+}
+
+// ==================== 习惯养成（= 每日必做的连续打卡视图） ====================
+function getMustDos() {
+  const settings = Storage.get('userSettings');
+  return settings?.dailyMustDos || [];
+}
+
+function saveMustDos(mustDos) {
+  const settings = Storage.get('userSettings');
+  settings.dailyMustDos = mustDos;
+  Storage.set('userSettings', settings);
+}
+
+function renderHabits() {
+  const mustDos = getMustDos();
+
+  // Must-do items as habit cards
+  document.getElementById('myHabitsGrid').innerHTML = mustDos.map(m => renderHabitCard(m)).join('') ||
+    '<div style="grid-column:1/-1;color:var(--text-tertiary);font-size:0.85rem;text-align:center;padding:20px;">还没有每日必做事项，在下方添加或从推荐中选择</div>';
+
+  // Recommended habits that haven't been added yet
+  const userTitles = mustDos.map(m => m.title);
+  const unadded = RECOMMENDED_HABITS.filter(r => !userTitles.includes(r.title));
+  const section = document.getElementById('recommendHabitsSection');
+  if (unadded.length > 0) {
+    section.innerHTML = `
+      <div class="section-label">推荐添加</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        ${unadded.map(r => `
+          <span class="recommend-chip" onclick="addRecommendedHabit('${r.id}')">${r.icon} ${r.title} ＋</span>
+        `).join('')}
+      </div>
+    `;
+  } else {
+    section.innerHTML = '';
+  }
+}
+
+function renderHabitCard(m) {
+  const history = m.history || [];
+  const completedToday = history.includes(today());
+  const streak = calcHabitStreak(history);
+  const weekDots = renderWeekDots(history);
+  return `
+    <div class="habit-card ${completedToday ? 'completed-today' : ''}" onclick="toggleHabit('${m.id}')">
+      <div class="habit-icon">${m.icon}</div>
+      <div class="habit-name">${m.title}</div>
+      <div class="habit-streak">🔥 ${streak} 天</div>
+      <div class="week-dots">${weekDots}</div>
+    </div>
+  `;
+}
+
+function calcHabitStreak(history) {
+  if (!history || history.length === 0) return 0;
+  const sorted = [...new Set(history)].sort().reverse();
+  let streak = 0;
+  const d = new Date();
+  const todayStr = today();
+  if (!sorted.includes(todayStr)) { d.setDate(d.getDate() - 1); }
+  while (true) {
+    const ds = d.toISOString().slice(0, 10);
+    if (sorted.includes(ds)) { streak++; d.setDate(d.getDate() - 1); }
+    else break;
+  }
+  return streak;
+}
+
+function renderWeekDots(history) {
+  const dots = [];
+  const d = new Date();
+  d.setDate(d.getDate() - 6);
+  for (let i = 0; i < 7; i++) {
+    const ds = d.toISOString().slice(0, 10);
+    dots.push(`<span class="week-dot ${(history||[]).includes(ds) ? 'filled' : ''}"></span>`);
+    d.setDate(d.getDate() + 1);
+  }
+  return dots.join('');
+}
+
+function toggleHabit(id) {
+  const mustDos = getMustDos();
+  const item = mustDos.find(m => m.id === id);
+  if (!item) return;
+  if (!item.history) item.history = [];
+  const t = today();
+  if (item.history.includes(t)) {
+    item.history = item.history.filter(d => d !== t);
+  } else {
+    item.history.push(t);
+  }
+  saveMustDos(mustDos);
+  renderHabits();
+}
+
+function addHabit() {
+  const input = document.getElementById('habitInput');
+  const title = input.value.trim();
+  if (!title) return;
+  const mustDos = getMustDos();
+  mustDos.push({ id: 'm' + Date.now(), title, icon: '✨', history: [] });
+  saveMustDos(mustDos);
+  input.value = '';
+  renderHabits();
+  renderProfile();
+}
+
+function addRecommendedHabit(rid) {
+  const rec = RECOMMENDED_HABITS.find(r => r.id === rid);
+  if (!rec) return;
+  const mustDos = getMustDos();
+  if (mustDos.some(m => m.title === rec.title)) return;
+  mustDos.push({ id: 'm' + Date.now(), title: rec.title, icon: rec.icon, history: [] });
+  saveMustDos(mustDos);
+  renderHabits();
+  renderProfile();
+  showToast(`已添加：${rec.title}`, 'success');
+}
+
+// ==================== 今日打卡 ====================
+function renderCheckin() {
+  const records = Storage.get('dailyRecords', {});
+  const todayRecord = records[today()];
+  const settings = Storage.get('userSettings');
+
+  const form = document.getElementById('checkinForm');
+  const summary = document.getElementById('checkinSummary');
+
+  if (todayRecord) {
+    form.classList.add('hidden');
+    summary.classList.remove('hidden');
+    summary.className = 'card checkin-summary';
+    summary.innerHTML = `
+      <div class="check-icon">✅</div>
+      <div style="font-family:var(--font-serif);font-size:1.1rem;margin-bottom:12px;">今日打卡已完成</div>
+      <div style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:4px;">
+        记录了 <strong>${todayRecord.events?.length || 0}</strong> 件重要事件
+      </div>
+      ${todayRecord.reflection ? `<div style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:4px;">心得：${todayRecord.reflection}</div>` : ''}
+      <div style="margin-top:12px;font-size:0.8rem;color:var(--text-tertiary);">
+        ${todayRecord.events?.map(e => `${e.time} ${e.title}`).join(' · ') || ''}
+      </div>
+    `;
+  } else {
+    form.classList.remove('hidden');
+    summary.classList.add('hidden');
+
+    // Event fields
+    const eventFields = document.getElementById('eventFields');
+    eventFields.innerHTML = `
+      <div class="event-row"><input type="text" class="event-title" placeholder="事件描述"><input type="time" class="event-time-input" value="09:00"></div>
+      <div class="event-row"><input type="text" class="event-title" placeholder="事件描述"><input type="time" class="event-time-input" value="12:00"></div>
+      <div class="event-row"><input type="text" class="event-title" placeholder="事件描述"><input type="time" class="event-time-input" value="18:00"></div>
+    `;
+
+    // Must-dos checklist (pre-check items already done today)
+    const mustDos = settings?.dailyMustDos || [];
+    const t = today();
+    document.getElementById('checkinMustDos').innerHTML = mustDos.map(m => {
+      const alreadyDone = m.history && m.history.includes(t);
+      return `
+      <div class="checkin-mustdo${alreadyDone ? ' checked' : ''}" data-id="${m.id}" onclick="this.classList.toggle('checked')">
+        <span>${m.icon}</span>
+        <span style="flex:1;">${m.title}</span>
+        <span style="font-size:0.8rem;color:var(--text-tertiary);">${alreadyDone ? '已完成 ✓' : '点击完成'}</span>
+      </div>
+    `;}).join('') || '<div style="color:var(--text-tertiary);font-size:0.85rem;">暂无必做事项，请先在「个人」页面设置</div>';
+
+    // Reset reflection
+    document.getElementById('reflectionInput').value = '';
+    document.getElementById('charCount').textContent = '0/30';
+    document.getElementById('charCount').className = 'char-count';
+  }
+}
+
+function addEventField() {
+  const container = document.getElementById('eventFields');
+  const row = document.createElement('div');
+  row.className = 'event-row';
+  row.innerHTML = `
+    <input type="text" class="event-title" placeholder="事件描述">
+    <input type="time" class="event-time-input" value="${String(new Date().getHours()).padStart(2,'0')}:${String(new Date().getMinutes()).padStart(2,'0')}">
+    <button class="btn btn-ghost btn-sm" onclick="this.parentElement.remove()" style="color:var(--danger);flex-shrink:0;">✕</button>
+  `;
+  container.appendChild(row);
+}
+
+function updateCharCount() {
+  const input = document.getElementById('reflectionInput');
+  const count = input.value.length;
+  const countEl = document.getElementById('charCount');
+  countEl.textContent = `${count}/30`;
+  countEl.className = 'char-count' + (count > 25 ? ' warn' : '');
+}
+
+function submitCheckin() {
+  const eventTitles = document.querySelectorAll('.event-title');
+  const eventTimes = document.querySelectorAll('.event-time-input');
+  const events = [];
+  for (let i = 0; i < eventTitles.length; i++) {
+    const title = eventTitles[i].value.trim();
+    const time = eventTimes[i].value;
+    if (title) events.push({ id: 'e' + Date.now() + i, title, time });
+  }
+
+  const mustDoChecks = document.querySelectorAll('.checkin-mustdo.checked');
+  const mustDoCompletions = {};
+  mustDoChecks.forEach(el => { mustDoCompletions[el.dataset.id] = true; });
+
+  const reflection = document.getElementById('reflectionInput').value.trim();
+
+  if (events.length < 3) { showToast('请至少记录3件重要事件', 'warning'); return; }
+  if (!reflection) { showToast('请写下今日心得（30字以内）', 'warning'); return; }
+  if (reflection.length > 30) { showToast('心得不能超过30字', 'warning'); return; }
+
+  const records = Storage.get('dailyRecords', {});
+  records[today()] = { events, reflection, mustDoCompletions };
+  Storage.set('dailyRecords', records);
+
+  // Sync completed must-dos to their history
+  const mustDos = getMustDos();
+  const t = today();
+  mustDos.forEach(m => {
+    if (!m.history) m.history = [];
+    if (mustDoCompletions[m.id]) {
+      if (!m.history.includes(t)) m.history.push(t);
+    }
+  });
+  saveMustDos(mustDos);
+
+  showToast('打卡成功！今日もお疲れ様でした ✨', 'success');
+  renderCheckin();
+  renderHome();
+}
+
+// ==================== 提醒系统 ====================
+function requestNotificationPermission() {
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission();
+  }
+}
+
+function startReminderCheck() {
+  // Check every 60 seconds
+  setInterval(checkReminder, 60000);
+  checkReminder(); // initial check
+}
+
+function checkReminder() {
+  const settings = Storage.get('userSettings');
+  if (!settings || settings.reminderEnabled === false) return;
+
+  const now = new Date();
+  const hour = now.getHours();
+  const minute = now.getMinutes();
+
+  // Trigger at 16:00-16:30
+  if (hour === 16 && minute >= 0 && minute < 30) {
+    const records = Storage.get('dailyRecords', {});
+    if (records[today()]) return; // already checked in
+
+    const remindedKey = 'reminded_' + today();
+    if (sessionStorage.getItem(remindedKey)) return;
+    sessionStorage.setItem(remindedKey, '1');
+
+    // Browser notification
+    if ('Notification' in window && Notification.permission === 'granted') {
+      new Notification('🌿 日々の記録', {
+        body: '下午4点啦，别忘了今天的打卡哦～记录下今天的重要时刻吧！',
+        icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y="0.9em" font-size="90">🌿</text></svg>',
+        requireInteraction: true
+      });
+    }
+
+    // In-app toast
+    showToast('🔔 下午4点啦～别忘了今天的打卡哦！', 'info');
+
+    // Show reminder banner on home
+    const banner = document.getElementById('reminderBanner');
+    if (banner) banner.classList.remove('hidden');
+  }
+}
+
+// ==================== Toast ====================
+function showToast(msg, type) {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + (type || 'info');
+  toast.textContent = msg;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 3000);
+}
+
+// ==================== 启动 ====================
+document.addEventListener('DOMContentLoaded', init);
+</script>
+
+</body>
+</html>
